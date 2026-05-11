@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vietnam Green Economy Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --surface2: #1e2333;
+    --border: #2a3042;
+    --accent: #00c896;
+    --accent2: #3b82f6;
+    --accent3: #f59e0b;
+    --accent4: #ef4444;
+    --text: #e8eaf0;
+    --text2: #8b93a8;
+    --text3: #5a6177;
+    --card: #1a1f2e;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; }
+
+  /* HEADER */
+  .header { background:var(--surface); border-bottom:1px solid var(--border); padding:0 24px; display:flex; align-items:center; justify-content:space-between; height:52px; }
+  .header-left { display:flex; align-items:center; gap:12px; }
+  .logo { width:8px; height:32px; background:var(--accent); border-radius:2px; }
+  .logo-dot { width:8px; height:8px; background:var(--accent3); border-radius:50%; margin-left:2px; }
+  .header-title { font-size:14px; font-weight:600; color:var(--text); letter-spacing:.5px; }
+  .header-sub { font-size:11px; color:var(--text2); margin-top:1px; }
+  .header-right { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text2); }
+  .badge { background:rgba(0,200,150,.12); color:var(--accent); padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; border:1px solid rgba(0,200,150,.2); }
+
+  /* NAV TABS */
+  .nav { background:var(--surface); border-bottom:1px solid var(--border); display:flex; padding:0 24px; gap:2px; }
+  .nav-tab { padding:10px 18px; font-size:12px; font-weight:500; color:var(--text2); cursor:pointer; border-bottom:2px solid transparent; transition:all .2s; white-space:nowrap; }
+  .nav-tab:hover { color:var(--text); }
+  .nav-tab.active { color:var(--accent); border-bottom-color:var(--accent); font-weight:600; }
+
+  /* MAIN */
+  .main { padding:20px 24px; }
+  .page { display:none; }
+  .page.active { display:block; }
+
+  /* PAGE TITLE */
+  .page-title { font-size:18px; font-weight:700; color:var(--text); margin-bottom:4px; }
+  .page-desc { font-size:12px; color:var(--text2); margin-bottom:20px; }
+
+  /* KPI CARDS */
+  .kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:20px; }
+  .kpi-card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px 18px; position:relative; overflow:hidden; }
+  .kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; }
+  .kpi-card.green::before { background:var(--accent); }
+  .kpi-card.blue::before { background:var(--accent2); }
+  .kpi-card.yellow::before { background:var(--accent3); }
+  .kpi-card.red::before { background:var(--accent4); }
+  .kpi-label { font-size:11px; color:var(--text2); font-weight:500; text-transform:uppercase; letter-spacing:.8px; margin-bottom:8px; }
+  .kpi-value { font-size:26px; font-weight:700; line-height:1; font-family:'DM Mono',monospace; }
+  .kpi-value.green { color:var(--accent); }
+  .kpi-value.blue { color:var(--accent2); }
+  .kpi-value.yellow { color:var(--accent3); }
+  .kpi-value.red { color:var(--accent4); }
+  .kpi-unit { font-size:12px; color:var(--text2); margin-top:4px; }
+  .kpi-change { font-size:11px; margin-top:8px; display:flex; align-items:center; gap:4px; }
+  .kpi-change.up { color:#4ade80; }
+  .kpi-change.down { color:#f87171; }
+
+  /* CHART GRID */
+  .chart-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+  .chart-grid-3 { display:grid; grid-template-columns:2fr 1fr; gap:16px; margin-bottom:20px; }
+  .chart-grid-full { margin-bottom:20px; }
+  .chart-card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px; }
+  .chart-card-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:16px; }
+  .chart-card-title { font-size:13px; font-weight:600; color:var(--text); }
+  .chart-card-sub { font-size:11px; color:var(--text2); margin-top:2px; }
+  .chart-tag { font-size:10px; background:var(--surface2); border:1px solid var(--border); color:var(--text2); padding:3px 8px; border-radius:4px; }
+  .chart-wrap { position:relative; }
+
+  /* TABLE */
+  .data-table { width:100%; border-collapse:collapse; font-size:12px; }
+  .data-table th { padding:10px 14px; text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.8px; color:var(--text3); border-bottom:1px solid var(--border); font-weight:600; background:var(--surface2); }
+  .data-table td { padding:10px 14px; border-bottom:1px solid rgba(42,48,66,.6); color:var(--text); }
+  .data-table tr:last-child td { border-bottom:none; }
+  .data-table tr:hover td { background:rgba(255,255,255,.02); }
+  .pill { display:inline-block; padding:2px 9px; border-radius:20px; font-size:10px; font-weight:600; }
+  .pill-green { background:rgba(0,200,150,.15); color:var(--accent); border:1px solid rgba(0,200,150,.25); }
+  .pill-blue { background:rgba(59,130,246,.15); color:var(--accent2); border:1px solid rgba(59,130,246,.25); }
+  .pill-yellow { background:rgba(245,158,11,.15); color:var(--accent3); border:1px solid rgba(245,158,11,.25); }
+  .pill-red { background:rgba(239,68,68,.15); color:var(--accent4); border:1px solid rgba(239,68,68,.25); }
+
+  /* PROGRESS BARS */
+  .progress-list { display:flex; flex-direction:column; gap:12px; }
+  .progress-item { }
+  .progress-header { display:flex; justify-content:space-between; margin-bottom:5px; font-size:12px; color:var(--text); }
+  .progress-val { font-family:'DM Mono',monospace; font-size:12px; color:var(--text2); }
+  .progress-bar { height:6px; background:var(--surface2); border-radius:3px; overflow:hidden; }
+  .progress-fill { height:100%; border-radius:3px; transition:width 1s ease; }
+
+  /* TIMELINE */
+  .timeline { padding:4px 0; }
+  .timeline-item { display:flex; gap:16px; padding-bottom:20px; position:relative; }
+  .timeline-item:last-child { padding-bottom:0; }
+  .timeline-item::before { content:''; position:absolute; left:5px; top:14px; bottom:0; width:1px; background:var(--border); }
+  .timeline-item:last-child::before { display:none; }
+  .timeline-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; margin-top:3px; border:2px solid; }
+  .timeline-dot.green { background:rgba(0,200,150,.2); border-color:var(--accent); }
+  .timeline-dot.blue { background:rgba(59,130,246,.2); border-color:var(--accent2); }
+  .timeline-dot.yellow { background:rgba(245,158,11,.2); border-color:var(--accent3); }
+  .timeline-content { flex:1; }
+  .timeline-year { font-size:10px; font-family:'DM Mono',monospace; color:var(--text2); margin-bottom:2px; }
+  .timeline-title { font-size:12px; font-weight:600; color:var(--text); margin-bottom:2px; }
+  .timeline-desc { font-size:11px; color:var(--text2); line-height:1.5; }
+
+  /* SOURCE */
+  .source-row { font-size:10px; color:var(--text3); padding-top:10px; border-top:1px solid var(--border); margin-top:10px; }
+
+  /* FOOTER */
+  .footer { padding:12px 24px; border-top:1px solid var(--border); display:flex; justify-content:space-between; font-size:10px; color:var(--text3); background:var(--surface); margin-top:20px; }
+
+  /* SCROLL */
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+  /* RESPONSIVE HEIGHT for charts */
+  .h200 { height:200px; }
+  .h240 { height:240px; }
+  .h260 { height:260px; }
+  .h280 { height:280px; }
+  .h300 { height:300px; }
+  .h320 { height:320px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo"></div>
+    <div class="logo-dot"></div>
+    <div>
+      <div class="header-title">VIETNAM GREEN ECONOMY DASHBOARD</div>
+      <div class="header-sub">Nhóm 5 — Kinh tế Vĩ mô</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span>Nguồn: World Bank · IEA · GSO · ADB · MONRE</span>
+    <span class="badge">2024 Edition</span>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="nav-tab active" onclick="showPage('p1',this)">📊 Overview</div>
+  <div class="nav-tab" onclick="showPage('p2',this)">📈 GDP vs CO₂</div>
+  <div class="nav-tab" onclick="showPage('p3',this)">⚡ Renewable Energy</div>
+  <div class="nav-tab" onclick="showPage('p4',this)">📋 Government Policies</div>
+  <div class="nav-tab" onclick="showPage('p5',this)">💹 Green Finance</div>
+</div>
+
+<!-- ══════════════════════════════════════════ PAGE 1 ══════════════════════════════════════════ -->
+<div class="main">
+<div id="p1" class="page active">
+  <div class="page-title">Vietnam Green Economy — Tổng quan</div>
+  <div class="page-desc">Snapshot các chỉ số kinh tế xanh cốt lõi · Dữ liệu cập nhật đến 2023</div>
+
+  <div class="kpi-row">
+    <div class="kpi-card green">
+      <div class="kpi-label">GDP Vietnam 2023</div>
+      <div class="kpi-value green">430</div>
+      <div class="kpi-unit">Tỷ USD (current prices)</div>
+      <div class="kpi-change up">▲ 5.05% so với 2022</div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-label">Tỷ lệ Năng lượng Tái tạo</div>
+      <div class="kpi-value blue">27.2%</div>
+      <div class="kpi-unit">% tổng điện sản xuất 2023</div>
+      <div class="kpi-change up">▲ 4.1pp so với 2020</div>
+    </div>
+    <div class="kpi-card yellow">
+      <div class="kpi-label">CO₂ Phát thải 2022</div>
+      <div class="kpi-value yellow">291</div>
+      <div class="kpi-unit">Triệu tấn CO₂ (Mt CO₂)</div>
+      <div class="kpi-change down">▲ 6.2% YoY (tăng)</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Cam kết Net Zero</div>
+      <div class="kpi-value red">2050</div>
+      <div class="kpi-unit">Mục tiêu trung hòa carbon</div>
+      <div class="kpi-change up">✓ Ký tại COP26 (2021)</div>
+    </div>
+  </div>
+
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title">Cơ cấu Nguồn điện Việt Nam 2023</div>
+          <div class="chart-card-sub">Tỷ lệ % theo công suất lắp đặt</div>
+        </div>
+        <span class="chart-tag">EVN · IEA 2023</span>
+      </div>
+      <div class="chart-wrap h260"><canvas id="c1pie"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title">So sánh CO₂/GDP — ASEAN 2022</div>
+          <div class="chart-card-sub">kg CO₂ per USD GDP (PPP)</div>
+        </div>
+        <span class="chart-tag">World Bank 2022</span>
+      </div>
+      <div class="chart-wrap h260"><canvas id="c1bar"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-card-header">
+      <div>
+        <div class="chart-card-title">Tiến độ đạt mục tiêu Kinh tế Xanh (PDP8 & NDC 2030)</div>
+        <div class="chart-card-sub">% mục tiêu đã đạt được tính đến 2023</div>
+      </div>
+      <span class="chart-tag">MONRE · MPI 2023</span>
+    </div>
+    <div class="progress-list" style="padding:8px 0 12px;">
+      <div class="progress-item">
+        <div class="progress-header"><span>Công suất năng lượng tái tạo (mục tiêu 60GW năm 2030)</span><span class="progress-val">~77GW / 60GW — Đã vượt</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--accent);"></div></div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-header"><span>Giảm cường độ năng lượng (mục tiêu -10% đến 2025)</span><span class="progress-val">-7.2% / -10%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:72%;background:var(--accent2);"></div></div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-header"><span>Tỷ lệ xe điện trong đăng ký mới (mục tiêu 25% năm 2030)</span><span class="progress-val">4.3% / 25%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:17%;background:var(--accent3);"></div></div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-header"><span>Tín dụng xanh / tổng dư nợ (mục tiêu 10% năm 2025)</span><span class="progress-val">4.6% / 10%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:46%;background:var(--accent4);"></div></div>
+      </div>
+      <div class="progress-item">
+        <div class="progress-header"><span>Diện tích rừng (mục tiêu độ che phủ 42% năm 2025)</span><span class="progress-val">42.02% / 42%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:100%;background:#a78bfa;"></div></div>
+      </div>
+    </div>
+    <div class="source-row">Nguồn: Bộ Công Thương, MONRE, NHNN Việt Nam, MPI — 2023</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ PAGE 2 ══════════════════════════════════════════ -->
+<div id="p2" class="page">
+  <div class="page-title">GDP tăng trưởng vs Phát thải CO₂</div>
+  <div class="page-desc">Phân tích mối tương quan giữa tăng trưởng kinh tế và phát thải khí nhà kính · 2000–2023</div>
+
+  <div class="kpi-row">
+    <div class="kpi-card green">
+      <div class="kpi-label">GDP Growth CAGR (2000–2023)</div>
+      <div class="kpi-value green">6.4%</div>
+      <div class="kpi-unit">Tăng trưởng bình quân/năm</div>
+      <div class="kpi-change up">Top 3 fastest-growing ASEAN</div>
+    </div>
+    <div class="kpi-card yellow">
+      <div class="kpi-label">CO₂ Growth CAGR (2000–2022)</div>
+      <div class="kpi-value yellow">8.1%</div>
+      <div class="kpi-unit">Tăng trưởng phát thải bình quân</div>
+      <div class="kpi-change down">CO₂ tăng nhanh hơn GDP</div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-label">CO₂ Intensity 2022</div>
+      <div class="kpi-value blue">0.59</div>
+      <div class="kpi-unit">kg CO₂ / USD GDP (PPP)</div>
+      <div class="kpi-change down">▼ 12% từ 2015 (0.67)</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Decoupling Index 2022</div>
+      <div class="kpi-value red">-0.61</div>
+      <div class="kpi-unit">GDP growth – CO₂ growth</div>
+      <div class="kpi-change down">Chưa tách rời (negative)</div>
+    </div>
+  </div>
+
+  <div class="chart-grid-full chart-card">
+    <div class="chart-card-header">
+      <div>
+        <div class="chart-card-title">GDP (Tỷ USD) và CO₂ Phát thải (Mt) — Việt Nam 2000–2023</div>
+        <div class="chart-card-sub">Trục trái: GDP tỷ USD · Trục phải: CO₂ Mt</div>
+      </div>
+      <span class="chart-tag">World Bank · Global Carbon Project</span>
+    </div>
+    <div class="chart-wrap h300"><canvas id="c2combo"></canvas></div>
+    <div class="source-row">Nguồn: World Bank National Accounts Data; Global Carbon Project 2023</div>
+  </div>
+
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title">Tốc độ tăng trưởng GDP (%) — 2015–2023</div>
+          <div class="chart-card-sub">Tăng trưởng GDP thực tế theo năm</div>
+        </div>
+        <span class="chart-tag">GSO Vietnam</span>
+      </div>
+      <div class="chart-wrap h240"><canvas id="c2gdpgrowth"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title">CO₂ Intensity xu hướng — ASEAN 2015–2022</div>
+          <div class="chart-card-sub">kg CO₂ per USD GDP (PPP, constant 2017)</div>
+        </div>
+        <span class="chart-tag">IEA · World Bank</span>
+      </div>
+      <div class="chart-wrap h240"><canvas id="c2intensity"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ PAGE 3 ══════════════════════════════════════════ -->
+<div id="p3" class="page">
+  <div class="page-title">Chuyển đổi Năng lượng Tái tạo</div>
+  <div class="page-desc">Phân tích công suất lắp đặt, cơ cấu điện và tiến độ mục tiêu 2030 · Việt Nam</div>
+
+  <div class="kpi-row">
+    <div class="kpi-card green">
+      <div class="kpi-label">Tổng công suất NLTT 2023</div>
+      <div class="kpi-value green">~77</div>
+      <div class="kpi-unit">GW (Solar + Wind + Hydro)</div>
+      <div class="kpi-change up">▲ 1,820% từ 2015 (4 GW)</div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-label">Điện mặt trời 2023</div>
+      <div class="kpi-value blue">20.6</div>
+      <div class="kpi-unit">GW lắp đặt (từ 0 năm 2017)</div>
+      <div class="kpi-change up">Top 10 thế giới về solar</div>
+    </div>
+    <div class="kpi-card yellow">
+      <div class="kpi-label">Điện gió 2023</div>
+      <div class="kpi-value yellow">4.8</div>
+      <div class="kpi-unit">GW lắp đặt</div>
+      <div class="kpi-change up">▲ 34x từ 0.14 GW (2018)</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Mục tiêu PDP8 — 2030</div>
+      <div class="kpi-value red">67%</div>
+      <div class="kpi-unit">NLTT trong cơ cấu điện</div>
+      <div class="kpi-change up">Hiện tại: 27.2% — cần tăng mạnh</div>
+    </div>
+  </div>
+
+  <div class="chart-grid-full chart-card">
+    <div class="chart-card-header">
+      <div>
+        <div class="chart-card-title">Công suất Năng lượng Tái tạo Lắp đặt — Việt Nam 2015–2023 (GW)</div>
+        <div class="chart-card-sub">Phân chia theo loại: Thủy điện · Điện mặt trời · Điện gió · Sinh khối</div>
+      </div>
+      <span class="chart-tag">EVN · IRENA · IEA 2023</span>
+    </div>
+    <div class="chart-wrap h300"><canvas id="c3stacked"></canvas></div>
+    <div class="source-row">Nguồn: EVN Annual Report 2023; IRENA Renewable Capacity Statistics 2023; IEA Vietnam Country Profile</div>
+  </div>
+
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title">Cơ cấu Điện sản xuất 2015 vs 2023</div>
+          <div class="chart-card-sub">Thay đổi trong 8 năm (%)</div>
+        </div>
+        <span class="chart-tag">EVN</span>
+      </div>
+      <div class="chart-wrap h260"><canvas id="c3donut"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title">Top 5 ASEAN — Công suất Solar lắp đặt 2023 (GW)</div>
+          <div class="chart-card-sub">Việt Nam dẫn đầu ASEAN về điện mặt trời</div>
+        </div>
+        <span class="chart-tag">IRENA 2023</span>
+      </div>
+      <div class="chart-wrap h260"><canvas id="c3solar"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ PAGE 4 ══════════════════════════════════════════ -->
+<div id="p4" class="page">
+  <div class="page-title">Chính sách Thúc đẩy Kinh tế Xanh</div>
+  <div class="page-desc">Hệ thống văn bản pháp lý và cam kết quốc tế về kinh tế xanh của Chính phủ Việt Nam</div>
+
+  <div class="kpi-row">
+    <div class="kpi-card green">
+      <div class="kpi-label">Chiến lược Tăng trưởng Xanh</div>
+      <div class="kpi-value green">2021</div>
+      <div class="kpi-unit">Giai đoạn 2021–2030, tầm nhìn 2050</div>
+      <div class="kpi-change up">Quyết định 1658/QĐ-TTg</div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-label">Cam kết JETP</div>
+      <div class="kpi-value blue">$15.5B</div>
+      <div class="kpi-unit">Tài chính chuyển đổi năng lượng</div>
+      <div class="kpi-change up">Ký tháng 12/2022 tại COP27</div>
+    </div>
+    <div class="kpi-card yellow">
+      <div class="kpi-label">NDC cập nhật 2022</div>
+      <div class="kpi-value yellow">-43.5%</div>
+      <div class="kpi-unit">Giảm phát thải so BAU đến 2030</div>
+      <div class="kpi-change up">Nếu có hỗ trợ quốc tế</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Mục tiêu than đá</div>
+      <div class="kpi-value red">2040</div>
+      <div class="kpi-unit">Loại bỏ điện than hoàn toàn</div>
+      <div class="kpi-change up">Theo PDP8 (2023)</div>
+    </div>
+  </div>
+
+  <div class="chart-grid-3">
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title">Timeline Chính sách Kinh tế Xanh Việt Nam</div>
+          <div class="chart-card-sub">Các văn bản & cam kết quan trọng</div>
+        </div>
+        <span class="chart-tag">Chính phủ VN</span>
+      </div>
+      <div class="timeline" style="padding-top:8px;">
+        <div class="timeline-item">
+          <div class="timeline-dot blue"></div>
+          <div class="timeline-content">
+            <div class="timeline-year">2012</div>
+            <div class="timeline-title">Chiến lược Tăng trưởng Xanh lần 1</div>
+            <div class="timeline-desc">QĐ 1393/QĐ-TTg — Giai đoạn 2011–2020, tầm nhìn 2050. Lần đầu đặt nền tảng chính sách xanh quốc gia.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot yellow"></div>
+          <div class="timeline-content">
+            <div class="timeline-year">2015</div>
+            <div class="timeline-title">NDC đệ trình UNFCCC lần 1</div>
+            <div class="timeline-desc">Cam kết giảm 8% phát thải KNK bằng nguồn lực trong nước, 25% nếu có hỗ trợ quốc tế.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot green"></div>
+          <div class="timeline-content">
+            <div class="timeline-year">2020</div>
+            <div class="timeline-title">Luật Bảo vệ Môi trường 2020</div>
+            <div class="timeline-desc">Luật BVMT số 72/2020/QH14 — Bổ sung quy định về kinh tế tuần hoàn, thị trường carbon nội địa, tín dụng xanh.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot blue"></div>
+          <div class="timeline-content">
+            <div class="timeline-year">2021</div>
+            <div class="timeline-title">Net Zero 2050 tại COP26</div>
+            <div class="timeline-desc">Thủ tướng Phạm Minh Chính cam kết trung hòa carbon vào 2050, chấm dứt điện than sau 2040.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot green"></div>
+          <div class="timeline-content">
+            <div class="timeline-year">2021</div>
+            <div class="timeline-title">Chiến lược Tăng trưởng Xanh 2021–2030</div>
+            <div class="timeline-desc">QĐ 1658/QĐ-TTg — Mục tiêu giảm phát thải KNK/GDP 15%, kinh tế xanh ≥10% GDP đến 2030.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot yellow"></div>
+          <div class="timeline-content">
+            <div class="timeline-year">2022</div>
+            <div class="timeline-title">JETP — $15.5 tỷ USD</div>
+            <div class="timeline-desc">Cam kết tài chính chuyển đổi năng lượng công bằng với G7, EU, 4 quốc gia khác tại COP27.</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot green"></div>
+          <div class="timeline-content">
+            <div class="timeline-year">2023</div>
+            <div class="timeline-title">Quy hoạch Điện VIII (PDP8)</div>
+            <div class="timeline-desc">QĐ 500/QĐ-TTg — Mục tiêu 67% NLTT năm 2030, không than sau 2040, phát triển mạnh điện gió ngoài khơi.</div>
+          </div>
+        </div>
+      </div>
+      <div class="source-row">Nguồn: Chính phủ Việt Nam, UNFCCC, EVN 2023</div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Mục tiêu NDC 2030 — Giảm phát thải</div>
+            <div class="chart-card-sub">Mt CO₂tđ so với kịch bản BAU</div>
+          </div>
+        </div>
+        <div class="chart-wrap h200"><canvas id="c4ndc"></canvas></div>
+        <div class="source-row">Nguồn: MONRE — Updated NDC 2022</div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Ngân sách Đầu tư Công cho Môi trường</div>
+            <div class="chart-card-sub">Nghìn tỷ VNĐ · 2018–2023</div>
+          </div>
+        </div>
+        <div class="chart-wrap h200"><canvas id="c4budget"></canvas></div>
+        <div class="source-row">Nguồn: Bộ Tài chính · MPI Vietnam 2023</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ PAGE 5 ══════════════════════════════════════════ -->
+<div id="p5" class="page">
+  <div class="page-title">Tài chính Xanh & Đầu tư Bền vững</div>
+  <div class="page-desc">Green bonds, tín dụng xanh, FDI xanh và so sánh cam kết Net Zero ASEAN</div>
+
+  <div class="kpi-row">
+    <div class="kpi-card green">
+      <div class="kpi-label">Dư nợ Tín dụng Xanh 2023</div>
+      <div class="kpi-value green">637</div>
+      <div class="kpi-unit">Nghìn tỷ VNĐ (~$26B)</div>
+      <div class="kpi-change up">▲ 22% YoY · 4.6% tổng dư nợ</div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-label">Trái phiếu Xanh phát hành 2022</div>
+      <div class="kpi-value blue">$1.0B</div>
+      <div class="kpi-unit">USD — Mức cao kỷ lục</div>
+      <div class="kpi-change up">▲ 150% so với 2021</div>
+    </div>
+    <div class="kpi-card yellow">
+      <div class="kpi-label">FDI vào NLTT (lũy kế)</div>
+      <div class="kpi-value yellow">$12.4B</div>
+      <div class="kpi-unit">USD tính đến 2023</div>
+      <div class="kpi-change up">▲ 58% từ 2020</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">JETP Mobilization Target</div>
+      <div class="kpi-value red">$15.5B</div>
+      <div class="kpi-unit">Vốn huy động 2023–2027</div>
+      <div class="kpi-change down">Giải ngân: ~$2.1B (~14%)</div>
+    </div>
+  </div>
+
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title">Dư nợ Tín dụng Xanh theo lĩnh vực 2023</div>
+          <div class="chart-card-sub">Tỷ trọng % theo ngành vay</div>
+        </div>
+        <span class="chart-tag">NHNN Việt Nam Q3/2023</span>
+      </div>
+      <div class="chart-wrap h260"><canvas id="c5credit"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title">Tăng trưởng Tín dụng Xanh — 2018–2023</div>
+          <div class="chart-card-sub">Nghìn tỷ VNĐ · tổng dư nợ xanh</div>
+        </div>
+        <span class="chart-tag">NHNN · IFC 2023</span>
+      </div>
+      <div class="chart-wrap h260"><canvas id="c5growth"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title">So sánh Cam kết Net Zero — ASEAN</div>
+          <div class="chart-card-sub">Năm đạt mục tiêu trung hòa carbon</div>
+        </div>
+        <span class="chart-tag">UNFCCC NDC Registry 2023</span>
+      </div>
+      <div class="chart-wrap h260"><canvas id="c5netzero"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-card-title">FDI vào Năng lượng Tái tạo VN — 2019–2023</div>
+          <div class="chart-card-sub">Tỷ USD đăng ký mới theo năm</div>
+        </div>
+        <span class="chart-tag">MPI · GSO Vietnam 2023</span>
+      </div>
+      <div class="chart-wrap h260"><canvas id="c5fdi"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-card-header">
+      <div>
+        <div class="chart-card-title">So sánh Chỉ số Kinh tế Xanh — Việt Nam vs ASEAN-5 (2022)</div>
+        <div class="chart-card-sub">Chuẩn hóa theo thang điểm 0–100</div>
+      </div>
+      <span class="chart-tag">World Bank · IEA · IRENA 2022</span>
+    </div>
+    <div class="chart-wrap h280"><canvas id="c5radar"></canvas></div>
+    <div class="source-row">Nguồn: World Bank Green Economy Index; IEA; IRENA — tổng hợp và chuẩn hóa bởi nhóm nghiên cứu</div>
+  </div>
+</div>
+</div><!-- end main -->
+
+<div class="footer">
+  <span>Nhóm 5 — Kinh tế Vĩ mô | Development of Green Economy in Vietnam</span>
+  <span>Dữ liệu: World Bank · IEA · GSO · EVN · NHNN · MONRE · IRENA · ADB · UNFCCC · Global Carbon Project</span>
+</div>
+
+<script>
+Chart.defaults.color = '#8b93a8';
+Chart.defaults.borderColor = '#2a3042';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.plugins.legend.labels.boxWidth = 10;
+Chart.defaults.plugins.legend.labels.padding = 14;
+
+// ── PAGE 1 ──────────────────────────────────────────────────────────────────
+// Pie: Power mix 2023
+new Chart(document.getElementById('c1pie'), {
+  type:'doughnut',
+  data:{
+    labels:['Thủy điện','Điện mặt trời','Than','Khí tự nhiên','Điện gió','Khác'],
+    datasets:[{
+      data:[38.1,14.7,30.8,8.9,6.4,1.1],
+      backgroundColor:['#3b82f6','#f59e0b','#6b7280','#a78bfa','#00c896','#ef4444'],
+      borderWidth:0,
+      hoverOffset:6
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{position:'right',labels:{color:'#8b93a8',font:{size:11}}},
+      tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.parsed}%`}}
+    },
+    cutout:'60%'
+  }
+});
+
+// Bar: CO2/GDP ASEAN
+new Chart(document.getElementById('c1bar'), {
+  type:'bar',
+  data:{
+    labels:['Singapore','Philippines','Thailand','Malaysia','Indonesia','Vietnam'],
+    datasets:[{
+      label:'kg CO₂/USD GDP',
+      data:[0.18,0.27,0.44,0.51,0.53,0.59],
+      backgroundColor:['#00c896','#00c896','#3b82f6','#3b82f6','#f59e0b','#ef4444'],
+      borderRadius:4, borderWidth:0
+    }]
+  },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>`${ctx.parsed.x} kg CO₂/USD`}}},
+    scales:{
+      x:{grid:{color:'rgba(42,48,66,.5)'},ticks:{color:'#8b93a8',font:{size:10}}},
+      y:{grid:{display:false},ticks:{color:'#e8eaf0',font:{size:11}}}
+    }
+  }
+});
+
+// ── PAGE 2 ──────────────────────────────────────────────────────────────────
+const years2000 = [2000,2002,2004,2006,2008,2010,2012,2014,2016,2018,2019,2020,2021,2022,2023];
+const gdpData   = [33.6,37.9,45.4,60.9,99.1,115.9,155.8,186.2,205.3,245.2,261.9,271.2,292.7,408.8,430.0];
+const co2Data   = [47,62,74,96,126,141,162,189,215,253,261,248,274,291,null];
+
+new Chart(document.getElementById('c2combo'), {
+  type:'bar',
+  data:{
+    labels:years2000,
+    datasets:[
+      {type:'line',label:'CO₂ Phát thải (Mt)',data:co2Data,yAxisID:'y1',
+       borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.1)',
+       borderWidth:2.5,pointRadius:3,pointBackgroundColor:'#f59e0b',tension:.3,fill:true},
+      {type:'bar',label:'GDP (Tỷ USD)',data:gdpData,yAxisID:'y',
+       backgroundColor:'rgba(0,200,150,.7)',borderRadius:3,borderWidth:0}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#8b93a8',font:{size:11}}}},
+    scales:{
+      y:{position:'left',title:{display:true,text:'GDP (Tỷ USD)',color:'#8b93a8',font:{size:10}},
+         grid:{color:'rgba(42,48,66,.5)'},ticks:{color:'#8b93a8',font:{size:10}}},
+      y1:{position:'right',title:{display:true,text:'CO₂ (Mt)',color:'#8b93a8',font:{size:10}},
+          grid:{drawOnChartArea:false},ticks:{color:'#8b93a8',font:{size:10}}},
+      x:{grid:{color:'rgba(42,48,66,.3)'},ticks:{color:'#8b93a8',font:{size:10}}}
+    }
+  }
+});
+
+new Chart(document.getElementById('c2gdpgrowth'), {
+  type:'bar',
+  data:{
+    labels:['2015','2016','2017','2018','2019','2020','2021','2022','2023'],
+    datasets:[{
+      label:'GDP Growth %',
+      data:[6.68,6.21,6.81,7.08,7.02,2.91,2.58,8.02,5.05],
+      backgroundColor:ctx=>{
+        const v=ctx.dataset.data[ctx.dataIndex];
+        return v>=6?'#00c896':v>=4?'#3b82f6':'#f59e0b';
+      },
+      borderRadius:4,borderWidth:0
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>`${ctx.parsed.y}%`}}},
+    scales:{
+      y:{grid:{color:'rgba(42,48,66,.5)'},ticks:{color:'#8b93a8',callback:v=>v+'%',font:{size:10}}},
+      x:{grid:{display:false},ticks:{color:'#8b93a8',font:{size:10}}}
+    }
+  }
+});
+
+new Chart(document.getElementById('c2intensity'), {
+  type:'line',
+  data:{
+    labels:['2015','2016','2017','2018','2019','2020','2021','2022'],
+    datasets:[
+      {label:'Vietnam',data:[0.67,0.65,0.64,0.62,0.61,0.60,0.60,0.59],borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,.1)',borderWidth:2.5,pointRadius:3,tension:.3},
+      {label:'Indonesia',data:[0.57,0.56,0.55,0.54,0.53,0.52,0.52,0.53],borderColor:'#f59e0b',backgroundColor:'transparent',borderWidth:2,pointRadius:2,tension:.3},
+      {label:'Thailand',data:[0.48,0.47,0.46,0.46,0.45,0.44,0.44,0.44],borderColor:'#3b82f6',backgroundColor:'transparent',borderWidth:2,pointRadius:2,tension:.3},
+      {label:'Malaysia',data:[0.54,0.53,0.52,0.51,0.51,0.50,0.51,0.51],borderColor:'#a78bfa',backgroundColor:'transparent',borderWidth:2,pointRadius:2,tension:.3},
+      {label:'Singapore',data:[0.21,0.20,0.20,0.19,0.19,0.18,0.18,0.18],borderColor:'#00c896',backgroundColor:'transparent',borderWidth:2,pointRadius:2,tension:.3},
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#8b93a8',font:{size:10}}}},
+    scales:{
+      y:{grid:{color:'rgba(42,48,66,.5)'},ticks:{color:'#8b93a8',font:{size:10}}},
+      x:{grid:{color:'rgba(42,48,66,.3)'},ticks:{color:'#8b93a8',font:{size:10}}}
+    }
+  }
+});
+
+// ── PAGE 3 ──────────────────────────────────────────────────────────────────
+new Chart(document.getElementById('c3stacked'), {
+  type:'bar',
+  data:{
+    labels:['2015','2016','2017','2018','2019','2020','2021','2022','2023'],
+    datasets:[
+      {label:'Thủy điện',data:[16.2,17.2,18.1,18.6,18.6,18.6,20.2,22.2,22.5],backgroundColor:'#3b82f6',borderWidth:0},
+      {label:'Điện mặt trời',data:[0,0,0.1,0.4,4.5,16.5,19.4,20.2,20.6],backgroundColor:'#f59e0b',borderWidth:0},
+      {label:'Điện gió',data:[0.14,0.16,0.2,0.28,0.37,0.64,4.0,4.5,4.8],backgroundColor:'#00c896',borderWidth:0},
+      {label:'Sinh khối & khác',data:[0.25,0.3,0.35,0.37,0.4,0.5,0.55,0.6,0.65],backgroundColor:'#a78bfa',borderWidth:0},
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#8b93a8',font:{size:11}}}},
+    scales:{
+      x:{stacked:true,grid:{display:false},ticks:{color:'#8b93a8',font:{size:10}}},
+      y:{stacked:true,title:{display:true,text:'GW',color:'#8b93a8',font:{size:10}},
+         grid:{color:'rgba(42,48,66,.5)'},ticks:{color:'#8b93a8',font:{size:10}}}
+    }
+  }
+});
+
+new Chart(document.getElementById('c3donut'), {
+  type:'doughnut',
+  data:{
+    labels:['Than','Thủy điện','Khí','Mặt trời','Gió','Khác'],
+    datasets:[
+      {label:'2015',data:[32,42,14,0,0.8,11.2],backgroundColor:['#6b7280','#3b82f6','#a78bfa','#f59e0b','#00c896','#ef4444'],borderWidth:2,borderColor:'#1a1f2e'},
+      {label:'2023',data:[30.8,38.1,8.9,14.7,6.4,1.1],backgroundColor:['#6b7280','#3b82f6','#a78bfa','#f59e0b','#00c896','#ef4444'],borderWidth:2,borderColor:'#1a1f2e'}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label} — ${ctx.label}: ${ctx.parsed}%`}}
+    },
+    cutout:'30%'
+  }
+});
+
+new Chart(document.getElementById('c3solar'), {
+  type:'bar',
+  data:{
+    labels:['Vietnam','Thailand','Philippines','Malaysia','Indonesia'],
+    datasets:[{
+      label:'GW lắp đặt',
+      data:[20.6,2.9,1.3,1.5,0.6],
+      backgroundColor:['#f59e0b','#3b82f6','#3b82f6','#3b82f6','#3b82f6'],
+      borderRadius:5,borderWidth:0
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>`${ctx.parsed.y} GW`}}},
+    scales:{
+      y:{grid:{color:'rgba(42,48,66,.5)'},ticks:{color:'#8b93a8',font:{size:10}}},
+      x:{grid:{display:false},ticks:{color:'#e8eaf0',font:{size:11}}}
+    }
+  }
+});
+
+// ── PAGE 4 ──────────────────────────────────────────────────────────────────
+new Chart(document.getElementById('c4ndc'), {
+  type:'bar',
+  data:{
+    labels:['BAU 2030','NDC nội lực','NDC quốc tế'],
+    datasets:[{
+      label:'Mt CO₂tđ',
+      data:[927,838,522],
+      backgroundColor:['#6b7280','#3b82f6','#00c896'],
+      borderRadius:4,borderWidth:0
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>`${ctx.parsed.y} Mt CO₂tđ`}}},
+    scales:{
+      y:{grid:{color:'rgba(42,48,66,.5)'},ticks:{color:'#8b93a8',font:{size:10}},min:400},
+      x:{grid:{display:false},ticks:{color:'#e8eaf0',font:{size:10}}}
+    }
+  }
+});
+
+new Chart(document.getElementById('c4budget'), {
+  type:'line',
+  data:{
+    labels:['2018','2019','2020','2021','2022','2023'],
+    datasets:[{
+      label:'Nghìn tỷ VNĐ',
+      data:[18.2,19.7,20.1,21.3,24.8,28.6],
+      borderColor:'#00c896',backgroundColor:'rgba(0,200,150,.1)',
+      borderWidth:2.5,pointRadius:4,pointBackgroundColor:'#00c896',tension:.3,fill:true
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      y:{grid:{color:'rgba(42,48,66,.5)'},ticks:{color:'#8b93a8',font:{size:10}}},
+      x:{grid:{display:false},ticks:{color:'#8b93a8',font:{size:10}}}
+    }
+  }
+});
+
+// ── PAGE 5 ──────────────────────────────────────────────────────────────────
+new Chart(document.getElementById('c5credit'), {
+  type:'doughnut',
+  data:{
+    labels:['Nông nghiệp sạch','Năng lượng tái tạo','Quản lý nước','Lâm nghiệp bền vững','Xử lý chất thải','Khác'],
+    datasets:[{
+      data:[42.3,25.8,14.6,8.9,5.4,3.0],
+      backgroundColor:['#00c896','#f59e0b','#3b82f6','#a78bfa','#ef4444','#6b7280'],
+      borderWidth:0,hoverOffset:5
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{position:'right',labels:{color:'#8b93a8',font:{size:10}}},
+      tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.parsed}%`}}
+    },
+    cutout:'55%'
+  }
+});
+
+new Chart(document.getElementById('c5growth'), {
+  type:'bar',
+  data:{
+    labels:['2018','2019','2020','2021','2022','2023'],
+    datasets:[{
+      label:'Dư nợ tín dụng xanh (nghìn tỷ VNĐ)',
+      data:[195,234,295,396,500,637],
+      backgroundColor:ctx=>{
+        const colors=['rgba(0,200,150,.5)','rgba(0,200,150,.6)','rgba(0,200,150,.7)','rgba(0,200,150,.8)','rgba(0,200,150,.9)','rgba(0,200,150,1)'];
+        return colors[ctx.dataIndex];
+      },
+      borderRadius:4,borderWidth:0
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>`${ctx.parsed.y} nghìn tỷ VNĐ`}}},
+    scales:{
+      y:{grid:{color:'rgba(42,48,66,.5)'},ticks:{color:'#8b93a8',font:{size:10}}},
+      x:{grid:{display:false},ticks:{color:'#8b93a8',font:{size:10}}}
+    }
+  }
+});
+
+new Chart(document.getElementById('c5netzero'), {
+  type:'bar',
+  data:{
+    labels:['Singapore','Thailand','Vietnam','Malaysia','Indonesia','Philippines'],
+    datasets:[{
+      label:'Năm Net Zero',
+      data:[2050,2065,2050,2050,2060,2060],
+      backgroundColor:['#00c896','#f59e0b','#3b82f6','#a78bfa','#ef4444','#6b7280'],
+      borderRadius:4,borderWidth:0
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>`Net Zero: ${ctx.parsed.y}`}}},
+    scales:{
+      y:{grid:{color:'rgba(42,48,66,.5)'},ticks:{color:'#8b93a8',font:{size:10}},min:2040,max:2070},
+      x:{grid:{display:false},ticks:{color:'#e8eaf0',font:{size:11}}}
+    }
+  }
+});
+
+new Chart(document.getElementById('c5fdi'), {
+  type:'bar',
+  data:{
+    labels:['2019','2020','2021','2022','2023'],
+    datasets:[{
+      label:'FDI NLTT đăng ký (Tỷ USD)',
+      data:[1.2,1.8,2.6,3.4,3.4],
+      backgroundColor:'rgba(59,130,246,.7)',
+      borderRadius:4,borderWidth:0
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>`$${ctx.parsed.y}B`}}},
+    scales:{
+      y:{grid:{color:'rgba(42,48,66,.5)'},ticks:{color:'#8b93a8',callback:v=>'$'+v+'B',font:{size:10}}},
+      x:{grid:{display:false},ticks:{color:'#8b93a8',font:{size:10}}}
+    }
+  }
+});
+
+new Chart(document.getElementById('c5radar'), {
+  type:'radar',
+  data:{
+    labels:['NLTT/tổng điện','Cường độ CO₂','Tín dụng xanh','FDI xanh','Chính sách','Rừng che phủ'],
+    datasets:[
+      {label:'Vietnam',data:[27,41,46,70,72,42],borderColor:'#00c896',backgroundColor:'rgba(0,200,150,.15)',borderWidth:2,pointBackgroundColor:'#00c896',pointRadius:4},
+      {label:'Thailand',data:[22,56,38,52,65,32],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.1)',borderWidth:2,pointBackgroundColor:'#3b82f6',pointRadius:3},
+      {label:'Indonesia',data:[15,47,28,45,58,48],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.1)',borderWidth:2,pointBackgroundColor:'#f59e0b',pointRadius:3},
+      {label:'Malaysia',data:[25,49,55,60,70,54],borderColor:'#a78bfa',backgroundColor:'rgba(167,139,250,.1)',borderWidth:2,pointBackgroundColor:'#a78bfa',pointRadius:3},
+      {label:'Singapore',data:[18,82,70,85,92,5],borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,.1)',borderWidth:2,pointBackgroundColor:'#ef4444',pointRadius:3},
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{color:'#8b93a8',font:{size:11}}}},
+    scales:{
+      r:{grid:{color:'rgba(42,48,66,.7)'},angleLines:{color:'rgba(42,48,66,.7)'},
+         ticks:{backdropColor:'transparent',color:'#5a6177',font:{size:9}},
+         pointLabels:{color:'#8b93a8',font:{size:11}},suggestedMin:0,suggestedMax:100}
+    }
+  }
+});
+
+// ── PAGE SWITCH ──────────────────────────────────────────────────────────────
+function showPage(id, tab) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  tab.classList.add('active');
+}
+</script>
+</body>
+</html>
